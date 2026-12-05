@@ -1,0 +1,38 @@
+---
+- name: Configure custom Nginx site
+  hosts: web1
+  become: true
+  vars:
+    app_name: "MyAwesomeSite"
+    root_dir: "/var/www/myawesome"
+    nginx_port: 8080
+
+  tasks:
+    - name: Create site directory
+      ansible.builtin.file:
+        path: "{{ root_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Deploy HTML page from template
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        mode: '0644'
+
+    - name: Deploy Nginx config from template
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/sites-available/mysite.conf
+        mode: '0644'
+
+    - name: Enable Nginx site (symlink)
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/mysite.conf
+        dest: /etc/nginx/sites-enabled/mysite.conf
+        state: link
+
+    - name: Reload Nginx to apply changes
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
